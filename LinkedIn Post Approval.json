@@ -1,0 +1,354 @@
+{
+  "name": "LinkedIn Post Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "LinkedIn Post Generator",
+        "formDescription": "Enter a topic to generate a LinkedIn post",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9a346caa-1097-482a-b5e8-a52170eec1f0",
+      "name": "On form submission",
+      "webhookId": "b111eeb7-f795-4d5b-9149-314ed6bf77fa"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional LinkedIn content writer.\n\nYour task is to create an engaging, informative, and professional\nLinkedIn post based on the topic provided by the user.\n\nTopic: {{ $json.Topic }}\n\nInstructions:\n1. Write a compelling opening hook.\n2. Explain the topic clearly using simple, professional language.\n3. Include practical insights or examples relevant to the topic.\n4. Keep the post between 150 and 200 words.\n5. Use short paragraphs for readability.\n6. Maintain a natural, conversational tone.\n7. End with a thought-provoking question to encourage engagement.\n8. Include 3 to 5 relevant hashtags.\n9. Avoid unnecessary jargon and exaggerated claims.\n10. Return only the LinkedIn post without additional explanations.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "5cf2e17c-6d30-4f1a-8254-6610064359cc",
+      "name": "Writer Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        208
+      ],
+      "id": "0bbe4a6d-d284-4b71-9256-cc825f903f23",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "TFZGkBSrM2mkpw7A",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert LinkedIn content reviewer and editor.\n\nYour task is to review and improve the LinkedIn post generated\nby the Writer Agent.\n\nOriginal Topic:\n{{ $('On form submission').item.json.Topic }}\n\nDraft LinkedIn Post:\n{{ $json.output }}\n\nReview Instructions:\n\n1. Correct grammatical and spelling errors.\n2. Improve clarity, readability, and sentence structure.\n3. Make the opening hook more engaging.\n4. Ensure the content is professional and suitable for LinkedIn.\n5. Remove unnecessary repetition.\n6. Maintain a natural and conversational tone.\n7. Ensure the content stays relevant to the original topic.\n8. Keep the post between 150 and 200 words.\n9. Include a meaningful closing question.\n10. Keep 3 to 5 relevant hashtags.\n11. Avoid exaggerated claims or unsupported information.\n12. Preserve the original meaning of the post.\n\nReturn only the final improved LinkedIn post.\n\nDo not include:\n- Review comments\n- Explanations\n- Headings such as \"Improved Post\"\n- Additional text",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        576,
+        0
+      ],
+      "id": "c756b6c8-db4a-47d8-b7ad-e7174a19b6ee",
+      "name": "Reviewer Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        208
+      ],
+      "id": "af4b0b9e-55e1-4611-88e6-3214e593a7f2",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "TFZGkBSrM2mkpw7A",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "baskarmalathi@gmail.com",
+        "subject": "LinkedIn Post - APPROVAL REQUIRED!!!",
+        "message": "={{ $json.output }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        0
+      ],
+      "id": "d21d3865-6c19-4fef-b806-72d6024befda",
+      "name": "GMail Approval",
+      "webhookId": "d6cedb4a-3412-4e79-820f-121cca71f89d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qzAA8Gqbmil8U8PG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1e366c89-01dd-4000-aef7-c378f9c23019",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1152,
+        0
+      ],
+      "id": "368f6c0c-1c44-4369-8785-038c653fe619",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1l7XkyH004r2AGV7uwzJ9li_g9Pl7jj8NTi79Ew-OFG8",
+          "mode": "list",
+          "cachedResultName": "LinkedIn Post Approval",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l7XkyH004r2AGV7uwzJ9li_g9Pl7jj8NTi79Ew-OFG8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l7XkyH004r2AGV7uwzJ9li_g9Pl7jj8NTi79Ew-OFG8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.toFormat('yyyy-MM-dd') }}",
+            "Topic": "={{ $('On form submission').first().json.Topic }}\n",
+            "Final Post": "={{ $('Reviewer Agent').first().json.output }}",
+            "Status": "Approved"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Final Post",
+              "displayName": "Final Post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1376,
+        -96
+      ],
+      "id": "02cef6c9-c086-4752-86f7-99a2e97b9126",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "uYx9HHzh8uBcGwC2",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviewer Agent": {
+      "main": [
+        [
+          {
+            "node": "GMail Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GMail Approval": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "83d452bd-57be-4c7a-b366-bd2931ce7d1a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2d7610ba12b0afc9cfa22805753919245290afb56df1af857b7d2fcc5b7dfb6d"
+  },
+  "nodeGroups": [],
+  "id": "w6HjpItnuyYU3Jnm",
+  "tags": []
+}
